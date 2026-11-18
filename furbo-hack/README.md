@@ -58,10 +58,25 @@ you'll see TLS errors and empty bodies. Two ways through, easiest first:
    - **Snapshot-to-group-chat** if snapshots turn out to be a plain URL.
    - Stretch / probably-hard: live video (expect a P2P tunnel, not an HTTP stream).
 
-## Before you start: check for prior art
-Someone may have mapped older Furbo endpoints that overlap. Search GitHub for
-`furbo` / `tomofun` and the Home Assistant community forum before capturing from scratch.
-(As of now there's no finished Home Assistant integration, so don't expect a turnkey one.)
+## Before you start: TRY THE PRIOR ART FIRST
+A working integration now exists, so don't reverse-engineer from scratch until you've ruled it out.
+
+- **[willbeeching/ha-furbo](https://github.com/willbeeching/ha-furbo)** (MIT, actively developed) -
+  a Home Assistant integration + local video bridge. Does treat toss, pan, live 1080p video,
+  snapshots, and smart-alert/activity sensors. It reverse-engineered the Furbo cloud account
+  API for control and republishes the proprietary P2P video stream as RTSP/WebRTC (via go2rtc).
+  Nanny subscription only needed for the event/activity sensors; toss/pan/video work without it.
+  Auth = Furbo email + password + emailed login code (token lasts ~1 day; the add-on re-logs in).
+  - **CATCH:** verified on the **Furbo 360 (FB0030), NOT the Furbo 3.** Author says other models
+    "on the same account API are expected to work but are unverified." Treat it as try-and-see.
+  - **If the Furbo 3 binds:** you're basically done; this repo becomes unnecessary.
+  - **If it doesn't:** THIS is where this scaffold earns its keep. Capture the Furbo 3's API
+    (phases below), then fork or PR Furbo 3 support back to ha-furbo. Cooler flex, helps others.
+
+- **[Somerset-Recon/furbo-research](https://github.com/Somerset-Recon/furbo-research)** -
+  root exploits (CVE-2020-24918 RTSP overflow, CVE-2021-32452 command injection) for the
+  **Furbo 2 / 2.5T**. Almost certainly patched on the Furbo 3, so not a direct path, but the
+  included PDF "Hacking a Treat Tossing Dog Camera" is good background on how these cams work.
 
 ## Files
 - `mitm_furbo.py` - mitmproxy addon: logs + pretty-prints Furbo traffic, stashes secrets safely.
