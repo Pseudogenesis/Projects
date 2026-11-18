@@ -1,0 +1,9 @@
+# NEVER commit captured traffic or secrets. These hold your mom's auth tokens.
+captures/
+secrets.local.json
+tokens.json
+*.flow
+*.har
+__pycache__/
+*.pyc
+.venv/
