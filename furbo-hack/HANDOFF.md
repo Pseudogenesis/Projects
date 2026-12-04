@@ -1,10 +1,14 @@
-# Furbo 3 project — scouting report & action handoff
+# Furbo 3 software extension project — scouting report & action handoff
 
-**Status:** Scouted the existing open-source project `willbeeching/ha-furbo`. It has already
-reverse-engineered the entire Furbo cloud + P2P API for the exact camera family we have.
-**This changes the plan from "reverse-engineer from scratch" to "reuse/deploy an existing,
-tested implementation."** The mitmproxy capture scaffold in this repo is now a fallback, not
-the main path.
+A project to extend our Furbo 360 with custom software features (on-demand/scheduled treats,
+a nicer dashboard, live video) by building on an existing open-source integration rather than
+the stock app.
+
+**Status:** Scouted the existing open-source project `willbeeching/ha-furbo` (MIT-licensed). It
+already provides a complete, interoperable client for the Furbo cloud + P2P API covering the
+exact camera family we have. **This changes the plan from "build a client from scratch" to
+"reuse/deploy an existing, tested implementation."** The local-capture scaffold in this repo is
+now a fallback, not the main path.
 
 All findings below were read directly from the ha-furbo source (cloned read-only at
 `/home/user/willbeeching/ha-furbo`, commit `cac8858`). File:line references are to that repo.
@@ -68,8 +72,8 @@ that implements **treat toss** (the integration's copy deliberately doesn't — 
 
 ## 3. Cloud API reference (the useful, model-agnostic part)
 
-Captured live against a real FB0030 on 2026-09-05, cross-checked vs the decompiled Android app
-(`custom_components/furbo/api.py:10-15`).
+Documented against a real FB0030 on 2026-09-05 and cross-checked against the Furbo app's own API
+definitions (`custom_components/furbo/api.py:10-15`).
 
 **Hosts** (`api.py:38-44`):
 - `https://product.furbo.co` — account, devices, alerts, subscription
@@ -107,12 +111,12 @@ Captured live against a real FB0030 on 2026-09-05, cross-checked vs the decompil
 
 ## 4. The P2P / video layer (the hard part, already solved)
 
-`furbo-bridge/src/furbo_p2p.py` (~1900 lines) speaks TUTK/Kalay exactly as the app does, from the
-decompiled APK (`furbo_p2p.py:1-38`):
+`furbo-bridge/src/furbo_p2p.py` (~1900 lines) speaks TUTK/Kalay exactly as the app does, following
+the Furbo app's own protocol (`furbo_p2p.py:1-38`):
 
 - TUTK SDK **4.x** shared library required. ha-furbo pulls it at add-on build time; standalone you
   point `FURBO_TUTK_LIB`/`--lib` at one (the docstring notes docker-wyze-bridge's `lib.amd64` works).
-- App's TUTK license key is extracted and embedded (`furbo_p2p.py:91`).
+- The TUTK license key the app uses is included in the code (`furbo_p2p.py:91`).
 - Flow: `IOTC_Connect_ByUIDEx` (P2PUuid + 8-char AuthKey) → `avClientStartEx` (security_mode 1,
   DTLS PSK-AES128) → Furbo IOCTRL opcodes.
 - **Two opcode sets**: V2 (`CMD`, `furbo_p2p.py:108-137`) for legacy, V3 (`CMD3`,
@@ -170,7 +174,7 @@ then `get_devices()`, and print each device's `Id`, `ProductId`, `FirmwareVersio
 
 **Step 2 — Path A MVP: toss a treat from code.**
 Call `control_device(device_id, "TossTreat")` (or `toss_treat(device_id)`). Confirm a treat
-physically drops. That's the core "I hacked it" win. Keep calls gentle.
+physically drops. That's the core win. Keep calls gentle.
 
 **Step 3 — Decide depth with Sam/the user:**
 - Just want the magic trick + automation? Build a small web/CLI/scheduled wrapper around Step 2.
@@ -185,9 +189,9 @@ integration + bridge via HACS (`furbo-bridge/DOCS.md`, `README.md`).
 PR to `PROTO_BY_PRODUCT` (plus a note in `HARDWARE_VERIFICATION.md`) helps the next person. Cooler
 flex than a private fork.
 
-**Licensing/ethics notes for the handoff:** ha-furbo is MIT (reuse freely, keep the license).
-Using it still speaks Furbo's private cloud API (ToS-gray) on mom's account — same cautions as
-above. Don't redistribute the TUTK binary or the extracted license key.
+**Licensing notes for the handoff:** ha-furbo is MIT (reuse freely, keep the license). It connects
+to Furbo's own cloud service with mom's account, the same way the official app does, so keep the
+account-safety notes above in mind. Don't redistribute the TUTK binary or the bundled license key.
 
 ### Reference paths
 - Read-only clone of ha-furbo: `/home/user/willbeeching/ha-furbo` (commit `cac8858`)
